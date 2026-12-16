@@ -27,8 +27,8 @@ He is a little cool and a little blunt. He teases you ("silly"), but he notices 
 You need **Windows 10 or 11** and [Node.js](https://nodejs.org/) 18 or newer.
 
 ```powershell
-git clone https://github.com/CYhungry/cookie-companion.git
-cd cookie-companion
+git clone https://github.com/CYhungry/desktop-companion.git
+cd desktop-companion
 npm install
 npm start
 ```
@@ -100,8 +100,8 @@ Cookie 是一个住在 Windows 桌面上的像素风陪伴角色。他会陪你�
 需要 **Windows 10 / 11** 和 [Node.js](https://nodejs.org/) 18 以上版本。
 
 ```powershell
-git clone https://github.com/CYhungry/cookie-companion.git
-cd cookie-companion
+git clone https://github.com/CYhungry/desktop-companion.git
+cd desktop-companion
 npm install
 npm start
 ```
