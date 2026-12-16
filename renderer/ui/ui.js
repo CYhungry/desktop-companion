@@ -29,7 +29,7 @@ const DEF = {
   progress: { level: 1, xp: 0, xpNext: 100, coins: 0, streakDays: 0, daysTogether: 1, pomodorosTotal: 0, fedTotal: 0 },
   wardrobe: { owned: [], equipped: { hat: null, face: null, back: null, top: 'suit', bottom: 'slacks' } },
   gacha: { cost: 3, last: null },
-  settings: { volume: 0.6, muted: false, size: 'M', quietFocus: true, perchOnWindows: true, wanderRange: 'screen', startWithWindows: false, hideInFullscreen: true, speechFrequency: 'normal', reduceMotion: false },
+  settings: { volume: 0.6, muted: false, size: 'XS', quietFocus: true, perchOnWindows: true, wanderRange: 'screen', startWithWindows: false, hideInFullscreen: true, speechFrequency: 'normal', reduceMotion: false },
   ui: { menuAllowed: true },
   bond: { love: 100, fear: 0, stance: 'adoring', label: '满格偏爱' },
   inner: { hints: [], home: false, sceneMode: 'auto', fromHer: [], dates: 0 },

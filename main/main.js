@@ -41,7 +41,7 @@ function run() {
   let fullscreen = false;
   let winPollMs = 0, winTimer = null;
   let flushing = false, flushedOk = false;
-  let trayState = { asleep: false, muted: false, focus: false, hidden: false, size: 'M', autoLaunch: false };
+  let trayState = { asleep: false, muted: false, focus: false, hidden: false, size: 'XS', autoLaunch: false };
 
   const primary = () => screen.getPrimaryDisplay();
   // Height - 1 so Windows doesn't treat the overlay as a fullscreen app (keeps the taskbar & notifications normal).

@@ -2,7 +2,7 @@ export const DEFAULT_SETTINGS = {
   language: '',             // '' = not chosen yet (asked on first launch) | 'zh' | 'en'
   volume: 0.6,
   muted: false,
-  size: 'M',                // S | M | L
+  size: 'XS',               // XXS | XS | S | M | L
   quietFocus: true,         // softer sounds & no chatter during focus
   perchOnWindows: true,
   wanderRange: 'screen',
