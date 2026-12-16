@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Cookie</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline' data:; img-src 'self' data: blob:; font-src 'self' data:">
+  <style>
+    html, body { margin: 0; padding: 0; overflow: hidden; background: transparent; user-select: none; -webkit-user-select: none; }
+    #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; image-rendering: pixelated; }
+    #ui { position: fixed; inset: 0; pointer-events: none; }
+    body.browser { background: linear-gradient(#9fc3e8, #c9dff2 70%, #2b2f3a 70%); }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+  <div id="ui"></div>
+  <script src="../dev/shim.js"></script>
+  <script type="module" src="core/app.js"></script>
+</body>
+</html>

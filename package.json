@@ -1,0 +1,23 @@
+{
+  "name": "cookie-companion",
+  "version": "1.0.0",
+  "description": "Cookie - a pixel-art desktop companion who keeps you company, works alongside you, eats with you and tucks himself into bed.",
+  "main": "main/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "selftest": "electron . --selftest"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1"
+  },
+  "license": "MIT",
+  "keywords": [
+    "desktop-companion",
+    "pixel-art",
+    "electron",
+    "pomodoro",
+    "windows"
+  ]
+}

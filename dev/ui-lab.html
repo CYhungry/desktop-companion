@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cookie · UI lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./shim.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font: 12px/1.35 system-ui, "Segoe UI", sans-serif; }
+  body { background: #3b6f8f; }
+  #desk { position: fixed; inset: 0; background:
+      radial-gradient(1200px 600px at 70% 10%, #9fd6e8 0%, transparent 60%),
+      radial-gradient(900px 500px at 10% 90%, #f3c6a8 0%, transparent 55%),
+      linear-gradient(160deg, #6fb3cf, #4a7fa6 55%, #3a5f86); }
+  #desk::after { content: ""; position: absolute; inset: 0; opacity: .08;
+    background: repeating-linear-gradient(0deg, #000 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, #000 0 1px, transparent 1px 4px); }
+  .win { position: absolute; background: #f7f7fa; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.3); overflow: hidden; }
+  .win .tb { height: 32px; background: #e8e8ee; display: flex; align-items: center; padding: 0 12px; color: #333; font-weight: 600; }
+  .win .tb span { margin-left: auto; letter-spacing: 14px; color: #777; }
+  .win .bd { padding: 14px; color: #555; line-height: 1.7; }
+  .win .bd i { display: block; height: 9px; margin: 8px 0; background: #e3e3ea; border-radius: 4px; }
+  #taskbar { position: fixed; left: 0; right: 0; bottom: 0; height: 44px; background: rgba(28,30,44,.86); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; gap: 10px; }
+  #taskbar b { width: 30px; height: 30px; border-radius: 6px; background: rgba(255,255,255,.12); }
+  #taskbar .clock { position: absolute; right: 14px; color: #ddd; }
+  #bin { position: fixed; left: 20px; top: 18px; width: 72px; text-align: center; color: #fff; text-shadow: 0 1px 2px #000; }
+  #bin div { width: 42px; height: 48px; margin: 0 auto 4px; background: linear-gradient(#cfe6f7, #8fb6d6); border-radius: 4px 4px 8px 8px; box-shadow: inset 0 6px 0 #e9f4fc, 0 2px 4px rgba(0,0,0,.3); }
+  #stage { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2; }
+  #ui { z-index: 10; }
+
+  /* lab panel */
+  #lab { position: fixed; right: 12px; top: 12px; width: 318px; max-height: calc(100% - 70px); overflow: auto; z-index: 5; background: rgba(250,248,244,.96); color: #2B2340;
+    border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.25); padding: 8px 10px 10px; }
+  #lab.min { width: auto; max-height: 34px; overflow: hidden; }
+  #lab h1 { font-size: 13px; margin: 0 0 4px; display: flex; align-items: center; gap: 6px; }
+  #lab h1 button { margin-left: auto; }
+  #lab details { border-top: 1px solid #e4ddd0; padding: 4px 0; }
+  #lab summary { cursor: pointer; font-weight: 700; padding: 3px 0; }
+  #lab .row { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin: 3px 0; }
+  #lab label { display: flex; align-items: center; gap: 4px; }
+  #lab input[type=range] { flex: 1; min-width: 80px; }
+  #lab .kv { display: grid; grid-template-columns: 70px 1fr 30px; align-items: center; gap: 4px; }
+  #lab button { font: inherit; padding: 2px 7px; border: 1px solid #b9ae9b; background: #fff; border-radius: 5px; cursor: pointer; }
+  #lab button:hover { background: #eaf8f1; border-color: #3FAF85; }
+  #lab select, #lab input[type=text], #lab input[type=number] { font: inherit; padding: 2px 4px; border: 1px solid #b9ae9b; border-radius: 4px; }
+  #lab input[type=text] { flex: 1; min-width: 0; }
+  #sb { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+  #sb button { font-size: 11px; padding: 2px 3px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #log { font: 11px/1.35 Consolas, monospace; background: #2B2340; color: #cfe8c9; border-radius: 6px; padding: 6px; height: 110px; overflow: auto; white-space: pre-wrap; }
+  #probe { position: fixed; z-index: 30; pointer-events: none; font: 11px Consolas, monospace; padding: 2px 5px; border-radius: 4px; background: rgba(0,0,0,.7); color: #fff; transform: translate(14px, 14px); }
+  #probe.over { background: #D94A3D; }
+  #probe.pet { background: #3FAF85; }
+</style>
+</head>
+<body>
+<div id="desk">
+  <div class="win" style="left:18%;top:30%;width:420px;height:300px"><div class="tb">Notes<span>– ▢ ✕</span></div><div class="bd">Essay draft…<i></i><i style="width:80%"></i><i style="width:90%"></i><i style="width:60%"></i></div></div>
+  <div class="win" style="left:46%;top:14%;width:520px;height:380px"><div class="tb">Browser<span>– ▢ ✕</span></div><div class="bd"><i style="height:120px"></i><i></i><i style="width:70%"></i></div></div>
+  <div id="bin"><div></div>Recycle Bin</div>
+  <div id="taskbar"><b></b><b></b><b></b><b></b><b></b><span class="clock" id="clock"></span></div>
+</div>
+<canvas id="stage"></canvas>
+<div id="ui"></div>
+<div id="probe">–</div>
+
+<div id="lab">
+  <h1>🦖 UI lab <small id="fps" style="font-weight:400;color:#887"></small><button id="labMin">–</button></h1>
+  <div class="row" style="color:#776">Left-click Cookie = action ring · right-click = menu · drag to move</div>
+
+  <details open><summary>Open components</summary>
+    <div class="row">
+      <button data-open="ring">Action ring</button><button data-open="menu">Context menu</button>
+      <button data-open="feed">Food picker</button><button data-open="play">Play picker</button><button data-open="tricks">Tricks</button>
+      <button data-open="focus">Focus sheet</button><button data-open="gacha">Capsules</button>
+      <button data-open="status">Status</button><button data-open="schedule">Day</button><button data-open="wardrobe">Closet</button><button data-open="settings">Setup</button>
+      <button data-open="clean">Empty bin…</button><button data-open="quit">Quit…</button><button data-open="close">Close all</button>
+    </div>
+  </details>
+
+  <details open><summary>Pet</summary>
+    <div class="row">
+      <button data-pos="bl">↙ floor L</button><button data-pos="bc">↓ floor mid</button><button data-pos="br">↘ floor R</button>
+      <button data-pos="tl">↖ top L</button><button data-pos="tc">↑ perch top</button><button data-pos="tr">↗ top R</button><button data-pos="mid">● centre</button><button data-pos="win">on window</button>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="asleep"> asleep</label>
+      <label><input type="checkbox" id="staying"> staying</label>
+      <label><input type="checkbox" id="visible" checked> visible</label>
+      <label><input type="checkbox" id="menuAllowed" checked> menuAllowed</label>
+      <label><input type="checkbox" id="wander"> wander</label>
+    </div>
+    <div class="row">emotion <select id="emotion"></select> activity <select id="activity"></select></div>
+  </details>
+
+  <details open><summary>Needs & mood</summary>
+    <div class="kv"><span>hunger</span><input type="range" min="0" max="100" data-need="hunger"><b></b></div>
+    <div class="kv"><span>energy</span><input type="range" min="0" max="100" data-need="energy"><b></b></div>
+    <div class="kv"><span>fun</span><input type="range" min="0" max="100" data-need="fun"><b></b></div>
+    <div class="kv"><span>affection</span><input type="range" min="0" max="100" data-need="affection"><b></b></div>
+    <div class="kv"><span>mood</span><input type="range" min="0" max="100" id="mood"><b></b></div>
+  </details>
+
+  <details open><summary>Bond · core hooks</summary>
+    <div class="kv"><span>love</span><input type="range" min="0" max="100" id="bLove"><b></b></div>
+    <div class="kv"><span>fear</span><input type="range" min="0" max="100" id="bFear"><b></b></div>
+    <div class="row">stance <select id="bStance"><option>adoring</option><option selected>friendly</option><option>shy</option><option>wary</option><option>scared</option></select>
+      <button data-bond="adoring">adoring preset</button><button data-bond="scared">scared preset</button></div>
+    <div class="row">openPanel:
+      <button data-panel="status">status</button><button data-panel="focus">focus</button><button data-panel="wardrobe">wardrobe</button>
+      <button data-panel="gacha">gacha</button><button data-panel="settings">settings</button><button data-panel="feed">feed</button></div>
+    <div class="row"><button id="closeMenu">closeMenu()</button><button id="fakeBlur">window blur</button><button id="dragSim">drag Cookie 1s (menuAllowed=false)</button></div>
+  </details>
+
+  <details open><summary>Pomodoro</summary>
+    <div class="row">speed <select id="speed"><option value="1">1×</option><option value="10">10×</option><option value="60" selected>60×</option><option value="300">300×</option></select>
+      <button id="pQuick">start 25/5 ×2</button><button id="pTiny">start 1/1 ×2</button></div>
+    <div class="row"><button data-ph="focus">→ focus</button><button data-ph="break">→ break</button><button data-ph="longBreak">→ long</button><button data-ph="idle">→ idle</button>
+      <button id="pNearEnd">3s left</button><button id="pDone">finish session</button></div>
+  </details>
+
+  <details><summary>Progress · bin · gacha</summary>
+    <div class="row"><button id="coins5">+5 coins</button><button id="coins0">0 coins</button><button id="lvl">level up</button><button id="ownAll">own all</button><button id="ownNone">own none</button></div>
+    <div class="kv"><span>xp</span><input type="range" min="0" max="100" id="xp"><b></b></div>
+    <div class="row">bin items <input type="number" id="binCount" min="0" value="12" style="width:60px"> MB <input type="number" id="binMB" min="0" value="3.4" step="0.1" style="width:60px">
+      <label><input type="checkbox" id="binAvail" checked> found</label></div>
+  </details>
+
+  <details open><summary>Speech · toasts · dialogs · events</summary>
+    <div class="row"><input type="text" id="sayText" value="Boss! Boss! Look, I'm the strongest T-rex on the whole desktop~"><select id="sayMood"></select></div>
+    <div class="row"><button id="say">say</button><button id="sayShort">short</button><button id="sayShout">RAWR!</button><button id="sayQueue">queue ×3</button><button id="sayPrio">priority 5</button><button id="sayThought">thought</button></div>
+    <div class="row"><button data-toast="info">toast info</button><button data-toast="good">good</button><button data-toast="warn">warn</button><button data-toast="level">level</button><button data-toast="food">food icon</button></div>
+    <div class="row"><button id="cfm">confirm</button><button id="cfmBin">confirm bin</button></div>
+    <div class="row"><button data-ev="levelup">levelup</button><button data-ev="needs.low">needs.low</button><button data-ev="schedule.block">schedule.block</button><button data-ev="bin.done">bin.done</button><button data-ev="fed">fed (love)</button><button data-ev="coins">coins</button></div>
+  </details>
+
+  <details><summary>Settings (state)</summary>
+    <div class="row"><label><input type="checkbox" id="rm"> reduceMotion</label><label><input type="checkbox" id="muted"> muted</label></div>
+    <div class="kv"><span>volume</span><input type="range" min="0" max="100" id="vol"><b></b></div>
+    <div class="row">size <select id="size"><option>S</option><option selected>M</option><option>L</option></select></div>
+  </details>
+
+  <details open><summary>Soundboard</summary>
+    <div id="sb"></div>
+    <div class="row" style="margin-top:5px">babble mood <select id="babMood"></select><button id="bab">babble</button></div>
+  </details>
+
+  <details open><summary>Dispatch log</summary><div id="log"></div></details>
+</div>
+
+<script type="module">
+import { UI } from '../renderer/ui/ui.js';
+import { sfx } from '../renderer/audio/sfx.js';
+import * as catalog from '../renderer/shared/catalog.js';
+import { drawItem } from '../renderer/anim/items.js';
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const { FOODS, ACCESSORIES, RARITY } = catalog;
+const EMOTIONS = 'neutral happy excited love smug cheeky sad crying angry sulky sleepy asleep focused surprised scared disgusted bored dizzy proud hungry'.split(' ');
+const ACTIVITIES = { idle: 'Hanging out', wandering: 'Wandering around', chasing: 'Chasing your cursor', sleeping: 'Sleeping', eating: 'Eating', crying: 'Crying (dramatically)', reading: 'Reading a book', perching: 'Perching on a window', doodling: 'Doodling', dancing: 'Dino stomping', cleaning: 'Taking out the trash', flying: 'Ptero-mode!' };
+
+// ------------------------------------------------------------------ fake world state
+const st = {
+  name: 'Cookie', now: Date.now(),
+  pet: { x: Math.round(innerWidth * 0.42), y: innerHeight - 44, facing: 1, visible: true, activity: 'idle', activityLabel: 'Hanging out', emotion: 'happy', mood: 72, asleep: false, staying: false, bounds: {}, anchors: {} },
+  needs: { hunger: 62, energy: 70, fun: 35, affection: 88 },
+  schedule: { current: null, next: null, blocks: [
+    { id: 'wake', label: 'Wake up', icon: 'wake', from: '07:30', to: '08:00' },
+    { id: 'breakfast', label: 'Breakfast', icon: 'food', from: '08:00', to: '09:00' },
+    { id: 'work', label: 'Work buddy', icon: 'work', from: '09:00', to: '12:00' },
+    { id: 'lunch', label: 'Lunch', icon: 'food', from: '12:30', to: '13:30' },
+    { id: 'nap', label: 'Nap time', icon: 'nap', from: '13:30', to: '14:30' },
+    { id: 'snack', label: 'Snack time', icon: 'snack', from: '15:00', to: '15:30' },
+    { id: 'play', label: 'Play time', icon: 'play', from: '15:30', to: '18:30' },
+    { id: 'dinner', label: 'Dinner', icon: 'food', from: '19:00', to: '20:00' },
+    { id: 'wind', label: 'Wind-down', icon: 'wind', from: '20:00', to: '21:30' },
+    { id: 'sleep', label: 'Bedtime', icon: 'sleep', from: '21:30', to: '07:30' },
+  ] },
+  pomodoro: { phase: 'idle', paused: false, remainingMs: 0, totalMs: 1, round: 1, rounds: 4, label: '', completedToday: 3, focusMinToday: 75, defaults: { focusMin: 25, breakMin: 5, longBreakMin: 15, rounds: 4 } },
+  bin: { count: 12, bytes: 3_456_789, available: true, busy: false },
+  progress: { level: 3, xp: 40, xpNext: 120, coins: 7, streakDays: 2, daysTogether: 5, pomodorosTotal: 18, fedTotal: 30 },
+  wardrobe: { owned: ['party_hat', 'round_glasses', 'backpack'], equipped: { hat: 'party_hat', face: null, back: null } },
+  gacha: { cost: catalog.GACHA_COST ?? 3, last: null },
+  settings: { volume: 0.6, muted: false, size: 'M', quietFocus: true, perchOnWindows: true, wanderRange: 'screen', startWithWindows: false, hideInFullscreen: true, speechFrequency: 'normal', reduceMotion: false },
+  ui: { menuAllowed: true },
+  bond: { love: 62, fear: 8, stance: 'friendly', label: 'Friends' },
+};
+let pomoCfg = { focusMin: 25, breakMin: 5, longBreakMin: 15, rounds: 4 };
+let speed = 60;
+
+function log(...a) { const el = $('#log'); el.textContent = `${new Date().toLocaleTimeString()} ${a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ')}\n` + el.textContent.slice(0, 4000); }
+
+// ------------------------------------------------------------------ fake core: dispatch
+function dispatch(cmd, p = {}) {
+  log('▶', cmd, p ?? '');
+  const s = st;
+  switch (cmd) {
+    case 'feed': {
+      const f = FOODS.find(x => x.id === p.food); if (!f) return;
+      for (const k of ['hunger', 'fun', 'energy', 'affection']) s.needs[k] = Math.max(0, Math.min(100, s.needs[k] + (f[k] || 0)));
+      s.progress.fedTotal++;
+      const line = { love: f.favourite ? 'COOKIES!!! Best day EVER!' : 'Nom nom nom~ yummy!', like: 'Mm, tasty. Thanks Boss!', ok: 'Hmph. Healthy stuff…', hate: 'Bleh! Broccoli?! …fine. For you.' }[f.taste];
+      s.pet.emotion = f.taste === 'hate' ? 'disgusted' : 'happy'; setActivity('eating');
+      setTimeout(() => { ui.say(line, { mood: f.taste === 'hate' ? 'disgusted' : 'happy' }); ui.onEvent('fed', { food: f.id, taste: f.taste, favourite: f.favourite }); sfx.play(f.taste === 'hate' ? 'yuck' : 'yum'); }, 400);
+      setTimeout(() => setActivity('idle'), 2500);
+      break;
+    }
+    case 'play': ui.say({ chase: "Catch me if you can! Hehe~", dance: 'Dino Stomp time! ♪', catch: 'Throw it! THROW IT!' }[p.game || 'chase'], { mood: 'excited' }); s.needs.fun = Math.min(100, s.needs.fun + 15); setActivity(p.game === 'dance' ? 'dancing' : 'playing'); break;
+    case 'trick': ui.say({ roar: 'RAWR!!', cartwheel: 'Wheeee~', finger_guns: 'Pew pew ;)', bleh: 'Bleh~ :P', dance: 'Stomp stomp!' }[p.name] || p.name, { mood: 'cheeky' }); sfx.play(p.name === 'roar' ? 'roar' : p.name === 'bleh' ? 'bleh' : 'giggle'); break;
+    case 'pet': s.needs.affection = Math.min(100, s.needs.affection + 6); ui.say('Hehe… h-hey! Not the hood!', { mood: 'love' }); sfx.play('pet'); break;
+    case 'call': ui.say('Coming, Boss!', { mood: 'happy' }); break;
+    case 'stay': s.pet.staying = !!p.on; $('#staying').checked = s.pet.staying; break;
+    case 'sleep': s.pet.asleep = true; $('#asleep').checked = true; setActivity('sleeping'); ui.say('zzz…', { mood: 'asleep', style: 'thought' }); sfx.play('yawn'); break;
+    case 'wake': s.pet.asleep = false; $('#asleep').checked = false; setActivity('idle'); ui.say("Mrrgh… five more minutes…", { mood: 'sleepy' }); sfx.play('wake'); break;
+    case 'pomodoro.start': Object.assign(pomoCfg, p); startPhase('focus', 1); s.pomodoro.label = p.label || ''; s.pomodoro.rounds = p.rounds; ui.say("Shh! We're focusing!", { mood: 'focused' }); break;
+    case 'pomodoro.pause': s.pomodoro.paused = true; break;
+    case 'pomodoro.resume': s.pomodoro.paused = false; break;
+    case 'pomodoro.skip': s.pomodoro.remainingMs = 0; break;
+    case 'pomodoro.stop': s.pomodoro.phase = 'idle'; s.pomodoro.paused = false; setActivity('idle'); ui.say('Aww… okay, recess!', { mood: 'neutral' }); break;
+    case 'bin.clean':
+      ui.confirm({ title: 'Empty the Recycle Bin?', text: `${s.name} will haul it all out and toss it. Bye-bye, files!`, icon: 'trash', danger: true }).then(ok => {
+        log('confirm →', ok);
+        if (!ok) { ui.say('Okay, keeping the junk!', { mood: 'neutral' }); return; }
+        s.bin.busy = true; setActivity('cleaning'); ui.say('On it, Boss! *huff huff*', { mood: 'proud' });
+        setTimeout(() => sfx.play('throw'), 1600); setTimeout(() => sfx.play('trash'), 1900);
+        setTimeout(() => { const n = s.bin.count, b = s.bin.bytes; s.bin.count = 0; s.bin.bytes = 0; s.bin.busy = false; setActivity('idle'); $('#binCount').value = 0; ui.onEvent('bin.done', { ok: true, count: n, bytes: b }); ui.say('All clean! Strongest T-rex!', { mood: 'proud' }); }, 2400);
+      });
+      break;
+    case 'gacha.pull': {
+      if (s.progress.coins < s.gacha.cost) return;
+      s.progress.coins -= s.gacha.cost;
+      const roll = Math.random() * 100;
+      const rarity = roll < RARITY.super.weight ? 'super' : roll < RARITY.super.weight + RARITY.rare.weight ? 'rare' : 'common';
+      const pool = ACCESSORIES.filter(a => a.rarity === rarity);
+      const a = pool[Math.floor(Math.random() * pool.length)];
+      const duplicate = s.wardrobe.owned.includes(a.id);
+      const refund = duplicate ? RARITY[rarity].refund : 0;
+      if (duplicate) s.progress.coins += refund; else s.wardrobe.owned.push(a.id);
+      s.gacha.last = { id: a.id, rarity, duplicate, refund };
+      setTimeout(() => ui.onEvent('gacha.result', s.gacha.last), 250);
+      break;
+    }
+    case 'equip': s.wardrobe.equipped[p.slot] = p.id; anim?.setOutfit?.(s.wardrobe.equipped); break;
+    case 'settings.set': s.settings[p.key] = p.value; syncSettingsUI(); if (p.key === 'size') anim?.setScale?.({ S: 2, M: 3, L: 4 }[p.value]); break;
+    case 'rename': s.name = p.name; break;
+    case 'hide': s.pet.visible = false; $('#visible').checked = false; setTimeout(() => { s.pet.visible = true; $('#visible').checked = true; log('(lab) pet shown again'); }, 3000); break;
+    case 'show': s.pet.visible = true; break;
+    case 'quit': log('(lab) quit requested'); ui.toast('(lab) quit requested', { kind: 'warn' }); break;
+  }
+}
+function setActivity(a) { st.pet.activity = a; st.pet.activityLabel = ACTIVITIES[a] || a; }
+
+function startPhase(phase, round = st.pomodoro.round) {
+  const p = st.pomodoro;
+  p.phase = phase; p.round = round; p.paused = false;
+  const min = phase === 'focus' ? pomoCfg.focusMin : phase === 'break' ? pomoCfg.breakMin : phase === 'longBreak' ? pomoCfg.longBreakMin : 0;
+  p.totalMs = min * 60000; p.remainingMs = p.totalMs;
+  setActivity(phase === 'focus' ? 'reading' : phase === 'idle' ? 'idle' : 'break');
+}
+function tickPomodoro(dt) {
+  const p = st.pomodoro;
+  if (p.phase === 'idle' || p.paused) return;
+  p.remainingMs -= dt * 1000 * speed;
+  if (p.remainingMs > 0) return;
+  if (p.phase === 'focus') {
+    p.completedToday++; p.focusMinToday += Math.round(pomoCfg.focusMin); st.progress.pomodorosTotal++;
+    st.progress.coins++; st.progress.xp += 20;
+    if (p.round >= p.rounds) { p.phase = 'idle'; setActivity('idle'); ui.onEvent('pomodoro.done', { rounds: p.rounds }); ui.say('We did it, Boss! High five!', { mood: 'proud' }); return; }
+    startPhase(p.round % 4 === 0 ? 'longBreak' : 'break');
+    ui.onEvent('pomodoro.phase', { phase: p.phase });
+  } else {
+    startPhase('focus', p.round + 1);
+    ui.onEvent('pomodoro.phase', { phase: 'focus' });
+  }
+}
+
+// ------------------------------------------------------------------ UI under test
+const ui = new UI({ root: $('#ui'), dispatch, sfx, catalog, drawItem });
+window.ui = ui; window.st = st; window.sfx = sfx;
+
+// ------------------------------------------------------------------ pet rendering (real animator if it loads)
+const cv = $('#stage'), ctx = cv.getContext('2d');
+let dpr = 1, anim = null;
+function resize() { dpr = devicePixelRatio || 1; cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; anim?.setDpr?.(dpr); }
+addEventListener('resize', resize); resize();
+try {
+  const { Animator } = await import('../renderer/anim/animator.js');
+  anim = new Animator({ scale: 3, dpr });
+  anim.setOutfit?.(st.wardrobe.equipped);
+} catch (e) { console.warn('[lab] animator unavailable, using placeholder', e); }
+
+function petAction() {
+  if (st.pet.asleep) return 'sleep';
+  if (st.pomodoro.phase === 'focus') return 'sit_read';
+  if (dragging) return 'dragged';
+  return { eating: 'eat', dancing: 'dance', cleaning: 'carry', playing: 'run' }[st.pet.activity] || 'idle';
+}
+function drawPet(dt) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.imageSmoothingEnabled = false;
+  const p = st.pet;
+  if (!p.visible) return;
+  if (anim) {
+    try {
+      anim.play(petAction());
+      anim.setEmotion(st.pet.asleep ? 'asleep' : st.pomodoro.phase === 'focus' ? 'focused' : p.emotion);
+      anim.lookAt?.(mouse);
+      anim.update(dt);
+      anim.draw(ctx, p.x, p.y);
+      p.bounds = anim.getBounds();
+      p.anchors = { top: anim.getAnchor('top'), head: anim.getAnchor('head'), mouth: anim.getAnchor('mouth') };
+      return;
+    } catch (e) { console.warn('[lab] animator draw failed', e); anim = null; }
+  }
+  const w = 90, h = 120;
+  p.bounds = { x: p.x - w / 2, y: p.y - h, w, h };
+  p.anchors = { top: { x: p.x, y: p.y - h - 6 }, head: { x: p.x, y: p.y - h * 0.7 } };
+  ctx.fillStyle = '#6FD3A8'; ctx.fillRect(p.bounds.x * dpr, p.bounds.y * dpr, w * dpr, h * dpr);
+}
+
+// ------------------------------------------------------------------ pointer: click / right-click / drag the pet
+const mouse = { x: 0, y: 0 };
+let dragging = false, down = null;
+const onPet = (x, y) => { const b = st.pet.bounds; return st.pet.visible && b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; };
+addEventListener('mousemove', e => {
+  mouse.x = e.clientX; mouse.y = e.clientY;
+  const over = ui.isOverUI(e.clientX, e.clientY), pet = onPet(e.clientX, e.clientY);
+  const pr = $('#probe');
+  pr.textContent = ui.capturesAll ? 'capturesAll (modal)' : over ? 'isOverUI ✓' : pet ? 'pet' : 'click-through';
+  pr.className = ui.capturesAll || over ? 'over' : pet ? 'pet' : '';
+  pr.style.left = e.clientX + 'px'; pr.style.top = e.clientY + 'px';
+  if (down) {
+    if (!dragging && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) { dragging = true; sfx.play('drag'); ui.closeMenu(); }
+    if (dragging) { st.pet.x = Math.round(e.clientX - down.ox); st.pet.y = Math.round(e.clientY - down.oy); }
+  }
+});
+$('#desk').addEventListener('mousedown', e => {
+  if (!onPet(e.clientX, e.clientY)) return;
+  if (e.button === 2) return;
+  down = { x: e.clientX, y: e.clientY, ox: e.clientX - st.pet.x, oy: e.clientY - st.pet.y };
+});
+addEventListener('mouseup', e => {
+  if (!down) return;
+  if (dragging) { sfx.play('drop'); st.pet.y = Math.min(st.pet.y, innerHeight - 44); }
+  else if (e.button === 0) ui.onPetClick({ x: e.clientX, y: e.clientY, button: 0 });
+  dragging = false; down = null;
+});
+$('#desk').addEventListener('contextmenu', e => {
+  e.preventDefault();
+  if (onPet(e.clientX, e.clientY)) ui.onPetContext({ x: e.clientX, y: e.clientY, button: 2 });
+});
+
+// ------------------------------------------------------------------ main loop
+let last = performance.now(), fpsAcc = 0, fpsN = 0, wanderT = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  tick(dt);
+  requestAnimationFrame(frame);
+}
+// step(n, dt): advance the lab manually (handy when the page runs hidden and rAF is paused)
+window.step = (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) tick(dt); return n; };
+function tick(dt) {
+  st.now = Date.now();
+  // schedule current/next from the clock
+  const d = new Date(), mins = d.getHours() * 60 + d.getMinutes();
+  const hm = s => { const [a, b] = s.split(':').map(Number); return a * 60 + b; };
+  const blocks = st.schedule.blocks;
+  const cur = blocks.find(b => { const a = hm(b.from), z = hm(b.to); return z > a ? mins >= a && mins < z : mins >= a || mins < z; });
+  st.schedule.current = cur || null;
+  const nxt = blocks.map(b => ({ b, dd: (hm(b.from) - mins + 1440) % 1440 })).filter(x => x.dd > 0).sort((a, b) => a.dd - b.dd)[0]?.b;
+  st.schedule.next = nxt ? { ...nxt, at: nxt.from } : null;
+  // wander demo (moves the pet so you can see things follow him)
+  if ($('#wander').checked && !dragging && !ui.busy) { wanderT += dt; st.pet.x += Math.sin(wanderT * 0.7) * 60 * dt; }
+  tickPomodoro(dt);
+  drawPet(dt);
+  ui.update(st, dt);
+  $('#clock').textContent = d.toTimeString().slice(0, 5);
+  fpsAcc += dt; fpsN++; if (fpsAcc > 1) { $('#fps').textContent = Math.round(fpsN / fpsAcc) + ' fps'; fpsAcc = 0; fpsN = 0; }
+}
+requestAnimationFrame(frame);
+
+// ------------------------------------------------------------------ lab controls
+$('#labMin').onclick = () => $('#lab').classList.toggle('min');
+$$('[data-open]').forEach(b => b.onclick = e => {
+  e.stopPropagation();
+  const w = b.dataset.open;
+  if (w === 'ring') ui.onPetClick({ x: st.pet.x, y: st.pet.y - 40, button: 0 });
+  else if (w === 'menu') ui.onPetContext({ x: st.pet.x + 20, y: st.pet.bounds.y + 30, button: 2 });
+  else if (w === 'close') ui.closeAll();
+  else ui.act(w);
+});
+const POS = {
+  bl: () => [60, innerHeight - 44], bc: () => [innerWidth * 0.42, innerHeight - 44], br: () => [innerWidth - 50, innerHeight - 44],
+  tl: () => [50, 140], tc: () => [innerWidth / 2, 130], tr: () => [innerWidth - 50, 140], mid: () => [innerWidth / 2, innerHeight / 2 + 60],
+  win: () => [innerWidth * 0.18 + 200, innerHeight * 0.3],
+};
+$$('[data-pos]').forEach(b => b.onclick = () => { const [x, y] = POS[b.dataset.pos](); st.pet.x = Math.round(x); st.pet.y = Math.round(y); });
+$('#asleep').onchange = e => { st.pet.asleep = e.target.checked; setActivity(st.pet.asleep ? 'sleeping' : 'idle'); };
+$('#staying').onchange = e => st.pet.staying = e.target.checked;
+$('#visible').onchange = e => st.pet.visible = e.target.checked;
+$('#menuAllowed').onchange = e => st.ui.menuAllowed = e.target.checked;
+const emoSel = $('#emotion'); EMOTIONS.forEach(x => emoSel.add(new Option(x, x))); emoSel.value = st.pet.emotion; emoSel.onchange = () => st.pet.emotion = emoSel.value;
+const actSel = $('#activity'); Object.keys(ACTIVITIES).forEach(x => actSel.add(new Option(x, x))); actSel.onchange = () => setActivity(actSel.value);
+for (const sel of [$('#sayMood'), $('#babMood')]) { EMOTIONS.forEach(x => sel.add(new Option(x, x))); sel.value = 'happy'; }
+
+const bindRange = (el, get, set) => { const out = el.nextElementSibling; const sync = () => { el.value = get(); if (out) out.textContent = el.value; }; el.oninput = () => { set(+el.value); sync(); }; sync(); return sync; };
+$$('[data-need]').forEach(el => bindRange(el, () => Math.round(st.needs[el.dataset.need]), v => st.needs[el.dataset.need] = v));
+bindRange($('#mood'), () => st.pet.mood, v => st.pet.mood = v);
+// bond + new core hooks
+const STANCE_LBL = { adoring: 'Adores you', friendly: 'Friends', shy: 'A bit shy', wary: 'Wary', scared: 'Scared of you' };
+const syncLove = bindRange($('#bLove'), () => st.bond.love, v => st.bond.love = v);
+const syncFear = bindRange($('#bFear'), () => st.bond.fear, v => st.bond.fear = v);
+const setStance = k => { st.bond.stance = k; st.bond.label = STANCE_LBL[k]; $('#bStance').value = k; };
+$('#bStance').onchange = e => setStance(e.target.value);
+$$('[data-bond]').forEach(b => b.onclick = () => {
+  if (b.dataset.bond === 'scared') { st.bond.love = 18; st.bond.fear = 86; setStance('scared'); }
+  else { st.bond.love = 96; st.bond.fear = 4; setStance('adoring'); }
+  syncLove(); syncFear();
+});
+$$('[data-panel]').forEach(b => b.onclick = e => { e.stopPropagation(); ui.openPanel(b.dataset.panel); });
+$('#closeMenu').onclick = e => { e.stopPropagation(); ui.closeMenu(); };
+$('#fakeBlur').onclick = e => { e.stopPropagation(); window.dispatchEvent(new Event('blur')); };
+$('#dragSim').onclick = e => { e.stopPropagation(); st.ui.menuAllowed = false; ui.closeMenu(); sfx.play('drag'); setTimeout(() => { st.ui.menuAllowed = $('#menuAllowed').checked; sfx.play('drop'); }, 1000); };
+bindRange($('#xp'), () => Math.round(st.progress.xp / st.progress.xpNext * 100), v => st.progress.xp = Math.round(v / 100 * st.progress.xpNext));
+const syncVol = bindRange($('#vol'), () => Math.round(st.settings.volume * 100), v => st.settings.volume = v / 100);
+function syncSettingsUI() { $('#rm').checked = st.settings.reduceMotion; $('#muted').checked = st.settings.muted; $('#size').value = st.settings.size; syncVol(); }
+$('#rm').onchange = e => st.settings.reduceMotion = e.target.checked;
+$('#muted').onchange = e => st.settings.muted = e.target.checked;
+$('#size').onchange = e => dispatch('settings.set', { key: 'size', value: e.target.value });
+
+$('#speed').onchange = e => speed = +e.target.value;
+$('#pQuick').onclick = () => dispatch('pomodoro.start', { focusMin: 25, breakMin: 5, longBreakMin: 15, rounds: 2, label: 'Essay' });
+$('#pTiny').onclick = () => dispatch('pomodoro.start', { focusMin: 1, breakMin: 1, longBreakMin: 1, rounds: 2 });
+$$('[data-ph]').forEach(b => b.onclick = () => { const ph = b.dataset.ph; if (ph === 'idle') { st.pomodoro.phase = 'idle'; setActivity('idle'); } else { if (st.pomodoro.phase === 'idle') st.pomodoro.rounds = pomoCfg.rounds = 2; startPhase(ph); } });
+$('#pNearEnd').onclick = () => { if (st.pomodoro.phase !== 'idle') st.pomodoro.remainingMs = 3000 * speed; };
+$('#pDone').onclick = () => { const p = st.pomodoro; if (p.phase === 'idle') { dispatch('pomodoro.start', { focusMin: 1, breakMin: 1, longBreakMin: 1, rounds: 1 }); } p.round = p.rounds; p.phase = 'focus'; p.remainingMs = 0; };
+
+$('#coins5').onclick = () => st.progress.coins += 5;
+$('#coins0').onclick = () => st.progress.coins = 0;
+$('#lvl').onclick = () => { st.progress.level++; st.progress.xp = 0; st.progress.xpNext += 40; ui.onEvent('levelup', { level: st.progress.level }); };
+$('#ownAll').onclick = () => st.wardrobe.owned = ACCESSORIES.map(a => a.id);
+$('#ownNone').onclick = () => { st.wardrobe.owned = []; st.wardrobe.equipped = { hat: null, face: null, back: null }; };
+const syncBin = () => { st.bin.count = +$('#binCount').value; st.bin.bytes = Math.round(+$('#binMB').value * 1048576); st.bin.available = $('#binAvail').checked; };
+['#binCount', '#binMB', '#binAvail'].forEach(s => $(s).oninput = $(s).onchange = syncBin); syncBin();
+
+$('#say').onclick = () => ui.say($('#sayText').value, { mood: $('#sayMood').value });
+$('#sayShort').onclick = () => ui.say('Hmph.', { mood: 'sulky' });
+$('#sayShout').onclick = () => ui.say('RAWR!', { mood: 'excited' });
+$('#sayQueue').onclick = () => { ui.say('One…', { mood: 'happy' }); ui.say('Two…', { mood: 'cheeky' }); ui.say('THREE! Hehe~', { mood: 'excited' }); };
+$('#sayPrio').onclick = () => ui.say('WAAAH! Something hit me!', { mood: 'crying', priority: 5 });
+$('#sayThought').onclick = () => ui.say('cookies… zzz…', { mood: 'asleep', style: 'thought' });
+$$('[data-toast]').forEach(b => b.onclick = () => {
+  const k = b.dataset.toast;
+  if (k === 'food') ui.toast('Cookies restocked!', { icon: 'cookie', kind: 'good' });
+  else ui.toast({ info: 'Snack time in 10 minutes.', good: 'Saved! Everything is fine.', warn: 'Cookie is getting hungry.', level: 'Level 4! He grew a little.' }[k], { kind: k, icon: k === 'level' ? 'star' : undefined });
+});
+$('#cfm').onclick = async () => log('confirm →', await ui.confirm({ title: 'Start over?', text: 'This is a generic confirm dialog. Enter = OK, Esc = cancel.', ok: 'Sure', cancel: 'Nope' }));
+$('#cfmBin').onclick = async () => log('confirm bin →', await ui.confirm({ title: 'Empty the Recycle Bin?', text: `${st.name} will haul it all out and toss it.`, icon: 'trash', danger: true }));
+$$('[data-ev]').forEach(b => b.onclick = () => {
+  const ev = b.dataset.ev;
+  const data = { levelup: { level: st.progress.level }, 'needs.low': { need: ['hunger', 'energy', 'fun', 'affection'][Math.floor(Math.random() * 4)] }, 'schedule.block': { block: st.schedule.next || st.schedule.blocks[1] }, 'bin.done': { ok: true, count: 12, bytes: 3456789 }, fed: { food: 'cookie', taste: 'love', favourite: true }, coins: { amount: 3 } }[ev];
+  if (ev === 'needs.low') ui._lastToast = {};
+  ui.onEvent(ev, data); log('event', ev, data);
+});
+
+// soundboard
+const sb = $('#sb');
+for (const n of sfx.names) { const b = document.createElement('button'); b.textContent = n; b.title = n; b.onclick = () => { sfx.unlock(); sfx.play(n); }; sb.append(b); }
+$('#bab').onclick = () => { sfx.unlock(); sfx.babble($('#sayText').value, { mood: $('#babMood').value }); };
+addEventListener('pointerdown', () => sfx.unlock(), { once: true });
+syncSettingsUI();
+log('lab ready', `${sfx.names.length} sounds`);
+</script>
+</body>
+</html>
